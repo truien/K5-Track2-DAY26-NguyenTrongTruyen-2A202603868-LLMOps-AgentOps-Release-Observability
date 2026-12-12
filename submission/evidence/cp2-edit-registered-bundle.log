@@ -1,0 +1,6 @@
+# Thử sửa bundle đã đăng ký: đổi temperature 0.1 -> 0.2 trong release/bundles/v2.yaml (bundle đang giữ nhãn production), rồi hoàn tác.
+$ python src/run.py eval --label production --no-trace
+File release/bundles/v2.yaml đã bị sửa sau khi đăng ký: digest sha256:8955dbc29e4b8e22 khác sha256:7adfd1f45a7d9c57 trong registry. Version là bất biến — hoàn tác thay đổi và tạo bundle mới.
+$ python src/run.py release --candidate release/bundles/v3-hotfix.yaml --no-trace
+File release/bundles/v2.yaml đã bị sửa sau khi đăng ký (digest khác). Version trong registry là bất biến: hãy tạo bundle mới thay vì sửa bundle cũ.
+# Đã hoàn tác; audit_log.jsonl và registry.json không đổi.
