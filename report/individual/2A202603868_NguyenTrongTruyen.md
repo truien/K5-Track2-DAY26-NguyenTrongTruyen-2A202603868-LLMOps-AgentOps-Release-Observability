@@ -66,7 +66,7 @@
 
 - Đánh đổi: cost ×1.39 (giới hạn 2.0), p95 ×1.06 (giới hạn 1.3) vì prompt dài hơn — còn dư biên.
 - `paused`: `rel-405ef2a202` (judge-timeout 0.3 → coverage 0.8 < 0.9, INCONCLUSIVE). `promoted`: `rel-4572b3d97b`. Evidence: `submission/reports/rel-4572b3d97b-{baseline,candidate,gate}.json`.
-- Link PR check `eval-gate` xanh: [CẦN BỔ SUNG]
+- Link PR thêm `v2.yaml`: https://github.com/truien/K5-Track2-DAY26-NguyenTrongTruyen-2A202603868-LLMOps-AgentOps-Release-Observability/pull/1 — không có ảnh check xanh vì Actions bị khóa do lỗi billing của tài khoản (xem mục 8); gate chạy cục bộ cho PASS.
 - So sánh trace v1/v2 cùng ticket `T006`: v1 `5a17420841eaed41cceb244ccaa6f25d` (escalate sai) vs v2 `c2215172a67e4d24b03187ff1c406662` (cả 3 field đúng).
 
   ![T006 v1](../../submission/evidence/cp4-trace-v1-T006.jpg)
@@ -89,7 +89,7 @@
 - **Override:** reason "Sales yêu cầu lên ngay trong tối nay, chấp nhận rủi ro tạm thời", ticket `INC-2601`. Kiểm soát: chỉ tên override trong `allowed_overrides`, bắt buộc reason + ticket, ghi audit, nên có người thứ hai phê duyệt và tự động hết hạn/đặt nhắc rollback.
 - **Rollback:** `rollback --to-version 2 --reason … --ticket INC-2602` — vài giây (audit 14:57:20 → 14:57:25 bao gồm cả bước eval production). Chỉ dời nhãn `production` về version cũ bất biến, không build/deploy lại, không eval lại.
 - **Phòng ngừa:** bắt buộc review hai người cho thay đổi `params`/`tools`; không cho override chạy ngoài giờ nếu không có on-call duyệt; cảnh báo drift/score production sau mỗi promote; canary theo session trước khi promote 100%.
-- Link PR check `eval-gate` đỏ: [CẦN BỔ SUNG]
+- Link PR thêm `v3-hotfix.yaml` (không merge): https://github.com/truien/K5-Track2-DAY26-NguyenTrongTruyen-2A202603868-LLMOps-AgentOps-Release-Observability/pull/2 — không có ảnh check đỏ thật vì Actions bị khóa do lỗi billing (xem mục 8); gate chạy cục bộ cho FAIL.
 
 ## 7. Bonus
 
@@ -102,6 +102,8 @@
 - Lần chạy offline đầu (`--no-trace`) bị bỏ, dọn registry/audit rồi chạy lại có trace.
 - `eval-v2-7adfd1f4.json` bị ghi đè mỗi lần eval v2 (bộ peak, rồi lần chạy lại `eval --label production` trên bộ thường); số liệu v2 trong báo cáo lấy từ `rel-4572b3d97b-candidate.json`.
 - Không gặp lỗi 429/503 từ Gemini: CP1 chạy hết một lần (exit 0, `gemini-3.5-flash`). Chỉ chậm: trace `adk-request` (`ca001ef408d2ba5bb25a4fbe65496487`) mất 2 phút 09 giây, Example 1 (`1e45082477eb9d837a5a4040494ce1d2`) 1 phút 34 giây, nên lệnh bị đưa xuống chạy nền và mình đợi nó kết thúc.
+- **GitHub Actions không chạy được (lỗi tài khoản/billing):** lúc 15:46 UTC ngày 2026-12-12, workflow `eval-gate` ở PR #1 (`add-v2` → `ci-base-v1`, run `48993465066`) và PR #2 (`add-v3-hotfix` → `ci-base-v2`, run `48993471519`) đều thất bại sau 2 đến 4 giây với annotation: `The job was not started because your account is locked due to a billing issue.` Repo là public; job không chạy bước nào nên check đỏ ở cả hai PR không phản ánh kết quả gate. Đã thử: bật Actions, đóng và mở lại cả hai PR để kích hoạt workflow, kiểm tra `gh run view --log-failed`. Thay thế: chạy đúng lệnh mà CI dùng trên từng nhánh PR, cho kết quả `python src/run.py ci --candidate release/bundles/v2.yaml` → **PASS** (exit 0, `pytest` 11/11) và `... v3-hotfix.yaml` → **FAIL** (exit 1; `json_valid_rate` 0.90 < 0.95, `score_drop` 0.217 > 0.02).
+- **PR vào nhánh phụ:** vì mình đã push toàn bộ kết quả lên `main` (có sẵn v2, v3-hotfix và registry production = v2) nên không còn gì để mở PR "thêm bundle" vào `main`. Mình tạo hai nhánh nền: `ci-base-v1` (registry production = v1, sinh bằng `init`, chưa có v2) và `ci-base-v2` (production = v2, chưa có v3-hotfix), rồi mở PR vào hai nhánh đó. `main` không bị đụng.
 
 ## 9. Tự đánh giá
 
